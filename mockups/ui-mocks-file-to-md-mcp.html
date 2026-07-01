@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UI Mocks — File-to-Markdown MCP Server</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; margin: 0; }
+  .picker-header { padding: 1.5rem 2rem; border-bottom: 1px solid #1e293b; }
+  .picker-header h1 { margin: 0; font-size: 1.3rem; }
+  .picker-header p { margin: .4rem 0 0; color: #94a3b8; font-size: .85rem; }
+  .variant-nav { display: flex; gap: .5rem; padding: 1rem 2rem; background: #1e293b; flex-wrap: wrap; }
+  .variant-nav button { padding: .5rem 1.25rem; border-radius: 6px; border: 2px solid transparent;
+    background: #334155; color: #f1f5f9; cursor: pointer; font-size: .85rem; }
+  .variant-nav button.active { border-color: #6366f1; background: #312e81; }
+  .variant-panel { display: none; padding: 2rem; }
+  .variant-panel.active { display: block; }
+  .variant-label { font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: #6366f1;
+    text-transform: uppercase; margin-bottom: .4rem; }
+  .variant-title { font-size: 1.2rem; font-weight: 700; margin-bottom: .4rem; }
+  .rationale { background: #1e293b; border-left: 3px solid #6366f1; padding: .6rem 1rem;
+    border-radius: 0 6px 6px 0; font-size: .85rem; color: #94a3b8; margin-bottom: 1.25rem; }
+  .mock-frame { background: #fff; color: #0f172a; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+  .choose-btn { margin-top: 1.25rem; padding: .7rem 1.75rem; background: #6366f1; color: #fff;
+    border: none; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer; }
+  .chosen-banner { display: none; margin-top: 1rem; padding: .9rem 1.4rem; background: #14532d;
+    border: 1px solid #16a34a; border-radius: 8px; color: #86efac; font-weight: 600; }
+
+  /* ── Variant A styles ── */
+  .va-wrap { font-family: system-ui, sans-serif; background: #f8fafc; min-height: 500px; }
+  .va-topbar { background: #1e293b; color: #f1f5f9; padding: .75rem 1.5rem; display: flex; align-items: center; gap: .75rem; }
+  .va-topbar .logo { font-size: 1rem; font-weight: 700; }
+  .va-topbar .badge { font-size: .7rem; background: #6366f1; color: #fff; padding: .2rem .5rem; border-radius: 4px; }
+  .va-topbar .status { margin-left: auto; font-size: .75rem; color: #4ade80; display: flex; align-items: center; gap: .35rem; }
+  .va-topbar .status::before { content: ''; width: 7px; height: 7px; background: #4ade80; border-radius: 50%; display: inline-block; }
+  .va-body { padding: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .va-drop { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; background: #fff; transition: border-color .2s; cursor: pointer; }
+  .va-drop:hover { border-color: #6366f1; background: #eef2ff; }
+  .va-drop .icon { font-size: 2.5rem; margin-bottom: .5rem; }
+  .va-drop h3 { margin: 0 0 .3rem; font-size: .95rem; color: #1e293b; }
+  .va-drop p { margin: 0; font-size: .8rem; color: #64748b; }
+  .va-badges { display: flex; gap: .4rem; justify-content: center; margin-top: .8rem; flex-wrap: wrap; }
+  .va-badge { font-size: .7rem; font-weight: 600; padding: .25rem .6rem; border-radius: 4px; }
+  .va-badge.pdf { background: #fef2f2; color: #dc2626; }
+  .va-badge.docx { background: #eff6ff; color: #2563eb; }
+  .va-badge.xlsx { background: #f0fdf4; color: #16a34a; }
+  .va-badge.pptx { background: #fff7ed; color: #ea580c; }
+  .va-results { display: flex; flex-direction: column; gap: .75rem; }
+  .va-results h4 { margin: 0 0 .5rem; font-size: .85rem; color: #475569; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .va-file-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: .75rem 1rem; display: flex; align-items: center; gap: .75rem; }
+  .va-file-card .fc-icon { font-size: 1.5rem; flex-shrink: 0; }
+  .va-file-card .fc-info { flex: 1; min-width: 0; }
+  .va-file-card .fc-name { font-size: .85rem; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .va-file-card .fc-meta { font-size: .75rem; color: #64748b; margin-top: .1rem; }
+  .va-file-card .fc-status { font-size: .75rem; font-weight: 600; padding: .2rem .6rem; border-radius: 4px; flex-shrink: 0; }
+  .fc-status.done { background: #f0fdf4; color: #16a34a; }
+  .fc-status.proc { background: #eff6ff; color: #2563eb; }
+  .va-preview { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-top: .5rem; }
+  .va-preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
+  .va-preview-header span { font-size: .8rem; font-weight: 600; color: #475569; }
+  .va-preview-header button { font-size: .75rem; background: #6366f1; color: #fff; border: none; border-radius: 4px; padding: .2rem .6rem; cursor: pointer; }
+  .va-code { font-family: 'Courier New', monospace; font-size: .75rem; color: #334155; background: #f8fafc; border-radius: 6px; padding: .75rem; line-height: 1.6; white-space: pre-wrap; max-height: 140px; overflow-y: auto; }
+
+  /* ── Variant B styles ── */
+  .vb-wrap { font-family: system-ui, sans-serif; background: #111827; color: #f9fafb; min-height: 500px; display: grid; grid-template-columns: 260px 1fr 300px; }
+  .vb-sidebar { background: #1f2937; border-right: 1px solid #374151; padding: 1rem; }
+  .vb-sidebar h3 { margin: 0 0 .75rem; font-size: .8rem; color: #6b7280; text-transform: uppercase; letter-spacing: .08em; }
+  .vb-tool-item { display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; border-radius: 6px; margin-bottom: .25rem; cursor: pointer; font-size: .85rem; }
+  .vb-tool-item.active { background: #312e81; color: #a5b4fc; }
+  .vb-tool-item:not(.active) { color: #9ca3af; }
+  .vb-tool-item:not(.active):hover { background: #374151; color: #f9fafb; }
+  .vb-tool-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .vb-tool-dot.green { background: #34d399; }
+  .vb-tool-dot.blue { background: #60a5fa; }
+  .vb-tool-dot.yellow { background: #fbbf24; }
+  .vb-main { padding: 1.5rem; overflow: hidden; }
+  .vb-main h2 { margin: 0 0 .25rem; font-size: 1rem; font-weight: 700; }
+  .vb-main p { margin: 0 0 1rem; font-size: .8rem; color: #6b7280; }
+  .vb-schema { background: #1f2937; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+  .vb-schema h4 { margin: 0 0 .6rem; font-size: .75rem; color: #6b7280; text-transform: uppercase; letter-spacing: .08em; }
+  .vb-param { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: .6rem; }
+  .vb-param-name { font-size: .8rem; font-weight: 600; color: #a5b4fc; font-family: monospace; width: 100px; flex-shrink: 0; }
+  .vb-param-type { font-size: .7rem; background: #374151; color: #9ca3af; padding: .1rem .4rem; border-radius: 3px; flex-shrink: 0; }
+  .vb-param-desc { font-size: .78rem; color: #d1d5db; }
+  .vb-input-row { display: flex; gap: .5rem; margin-bottom: .5rem; }
+  .vb-input-row input { flex: 1; background: #1f2937; border: 1px solid #374151; border-radius: 6px; padding: .5rem .75rem; color: #f9fafb; font-size: .85rem; outline: none; }
+  .vb-input-row select { background: #1f2937; border: 1px solid #374151; border-radius: 6px; padding: .5rem .75rem; color: #f9fafb; font-size: .85rem; outline: none; }
+  .vb-input-row button { background: #6366f1; color: #fff; border: none; border-radius: 6px; padding: .5rem 1rem; font-size: .85rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .vb-result-panel { background: #1f2937; border-left: 1px solid #374151; padding: 1rem; overflow-y: auto; }
+  .vb-result-panel h4 { margin: 0 0 .5rem; font-size: .75rem; color: #6b7280; text-transform: uppercase; letter-spacing: .08em; }
+  .vb-result-meta { font-size: .75rem; color: #6b7280; margin-bottom: .75rem; display: flex; flex-direction: column; gap: .2rem; }
+  .vb-result-meta span { display: flex; gap: .4rem; }
+  .vb-result-meta .key { color: #9ca3af; }
+  .vb-result-meta .val { color: #34d399; font-family: monospace; }
+  .vb-md-output { font-family: 'Courier New', monospace; font-size: .72rem; color: #d1d5db; background: #111827; border-radius: 6px; padding: .75rem; line-height: 1.65; white-space: pre-wrap; max-height: 280px; overflow-y: auto; }
+  .vb-md-output .md-h1 { color: #818cf8; font-weight: bold; }
+  .vb-md-output .md-h2 { color: #a78bfa; }
+  .vb-md-output .md-bold { color: #fbbf24; }
+  .vb-md-output .md-table { color: #34d399; }
+
+  /* ── Variant C styles ── */
+  .vc-wrap { font-family: system-ui, sans-serif; background: #fafafa; min-height: 500px; }
+  .vc-chat-header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: .75rem 1.5rem; display: flex; align-items: center; gap: .75rem; }
+  .vc-chat-header .vc-avatar { width: 34px; height: 34px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: .9rem; flex-shrink: 0; }
+  .vc-chat-header .vc-title { font-size: .95rem; font-weight: 600; color: #111827; }
+  .vc-chat-header .vc-sub { font-size: .75rem; color: #6b7280; }
+  .vc-messages { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; max-height: 480px; overflow-y: auto; }
+  .vc-msg { display: flex; gap: .75rem; max-width: 85%; }
+  .vc-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .vc-msg.user .vc-bubble { background: #6366f1; color: #fff; }
+  .vc-bubble { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: .65rem 1rem; font-size: .85rem; line-height: 1.55; color: #1f2937; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .vc-tool-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); max-width: 420px; }
+  .vc-tool-header { background: #f0f4ff; padding: .5rem .9rem; display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid #e0e7ff; }
+  .vc-tool-header .tc-icon { font-size: .9rem; }
+  .vc-tool-header .tc-name { font-size: .75rem; font-weight: 700; color: #4338ca; font-family: monospace; }
+  .vc-tool-header .tc-badge { margin-left: auto; font-size: .65rem; background: #d1fae5; color: #065f46; padding: .15rem .45rem; border-radius: 3px; font-weight: 600; }
+  .vc-tool-body { padding: .75rem .9rem; }
+  .vc-tool-row { display: flex; gap: .4rem; font-size: .78rem; margin-bottom: .3rem; }
+  .vc-tool-row .tr-k { color: #6b7280; width: 80px; flex-shrink: 0; }
+  .vc-tool-row .tr-v { color: #111827; font-family: monospace; font-weight: 500; }
+  .vc-tool-sep { border: none; border-top: 1px solid #f3f4f6; margin: .5rem 0; }
+  .vc-tool-output { font-size: .75rem; }
+  .vc-tool-output .to-label { color: #6b7280; margin-bottom: .3rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
+  .vc-tool-output pre { margin: 0; font-family: 'Courier New', monospace; font-size: .72rem; background: #f8fafc; border-radius: 6px; padding: .5rem .75rem; color: #1e293b; white-space: pre-wrap; line-height: 1.55; max-height: 130px; overflow-y: auto; }
+  .vc-avatar-sm { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; }
+  .vc-avatar-sm.claude { background: #e0e7ff; color: #4338ca; }
+  .vc-avatar-sm.user { background: #6366f1; color: #fff; }
+  .vc-input-bar { border-top: 1px solid #e5e7eb; padding: .75rem 1.5rem; background: #fff; display: flex; gap: .5rem; align-items: center; }
+  .vc-input-bar input { flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: .5rem .9rem; font-size: .85rem; outline: none; color: #111827; }
+  .vc-input-bar button { background: #6366f1; color: #fff; border: none; border-radius: 8px; padding: .5rem .9rem; font-size: .85rem; cursor: pointer; }
+  .vc-input-bar .attach-btn { background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; border-radius: 8px; padding: .5rem .7rem; font-size: .85rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="picker-header">
+  <h1>🎨 UI Mocks — File-to-Markdown MCP Server</h1>
+  <p>Review the 3 variants, then tell Claude which to implement.</p>
+</div>
+<nav class="variant-nav">
+  <button class="active" onclick="showVariant('a', event)">A · Drop &amp; Convert</button>
+  <button onclick="showVariant('b', event)">B · Power Tool Dashboard</button>
+  <button onclick="showVariant('c', event)">C · Chat-Embedded Cards</button>
+</nav>
+
+<!-- ═══════════════════════════════════ VARIANT A ═══════════════════════════════════ -->
+<div id="panel-a" class="variant-panel active">
+  <div class="variant-label">Variant A</div>
+  <div class="variant-title">Drop &amp; Convert</div>
+  <div class="rationale">Clean drag-and-drop interface with instant markdown preview. Best for users who want to visually verify the conversion output before feeding it to an LLM pipeline.</div>
+  <div class="mock-frame">
+    <div class="va-wrap">
+      <div class="va-topbar">
+        <span class="logo">⚡ files-mcp</span>
+        <span class="badge">MCP Server v1.0</span>
+        <div class="status">Running on :8080</div>
+      </div>
+      <div class="va-body">
+        <div>
+          <div class="va-drop">
+            <div class="icon">📂</div>
+            <h3>Drop files to convert</h3>
+            <p>or click to browse</p>
+            <div class="va-badges">
+              <span class="va-badge pdf">PDF</span>
+              <span class="va-badge docx">DOCX</span>
+              <span class="va-badge xlsx">XLSX</span>
+              <span class="va-badge pptx">PPTX</span>
+            </div>
+          </div>
+          <div style="margin-top:1rem;">
+            <div style="font-size:.75rem;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem;">MCP Tool</div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.75rem 1rem;">
+              <div style="font-size:.75rem;color:#64748b;margin-bottom:.3rem;">Invoke directly:</div>
+              <code style="font-family:monospace;font-size:.75rem;color:#4338ca;">convert_file(path, output_format="markdown")</code>
+            </div>
+          </div>
+        </div>
+        <div class="va-results">
+          <h4>Recent Conversions</h4>
+          <div class="va-file-card">
+            <div class="fc-icon">📄</div>
+            <div class="fc-info">
+              <div class="fc-name">Q3_Financial_Report.pdf</div>
+              <div class="fc-meta">2.4 MB · 18 pages · PDF → MD</div>
+            </div>
+            <span class="fc-status done">✓ Done</span>
+          </div>
+          <div class="va-file-card">
+            <div class="fc-icon">📊</div>
+            <div class="fc-info">
+              <div class="fc-name">Sales_Data_2026.xlsx</div>
+              <div class="fc-meta">890 KB · 3 sheets · Excel → MD</div>
+            </div>
+            <span class="fc-status proc">⟳ Converting</span>
+          </div>
+          <div class="va-file-card">
+            <div class="fc-icon">📝</div>
+            <div class="fc-info">
+              <div class="fc-name">Product_Spec_v2.docx</div>
+              <div class="fc-meta">1.1 MB · 34 pages · DOCX → MD</div>
+            </div>
+            <span class="fc-status done">✓ Done</span>
+          </div>
+          <div class="va-preview">
+            <div class="va-preview-header">
+              <span>Q3_Financial_Report.md</span>
+              <button>Copy MD</button>
+            </div>
+            <div class="va-code"># Q3 Financial Report 2026
+
+## Executive Summary
+Revenue grew **24% YoY** to $4.2M in Q3...
+
+## Key Metrics
+| Metric | Q3 2026 | Q3 2025 |
+|--------|---------|---------|
+| Revenue | $4.2M | $3.4M |
+| Margin | 38% | 31% |</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="choose-btn" onclick="choose('A')">Choose Variant A →</button>
+  <div class="chosen-banner" id="chosen-a">✓ Chosen A — tell Claude "implement variant A".</div>
+</div>
+
+<!-- ═══════════════════════════════════ VARIANT B ═══════════════════════════════════ -->
+<div id="panel-b" class="variant-panel">
+  <div class="variant-label">Variant B</div>
+  <div class="variant-title">Power Tool Dashboard</div>
+  <div class="rationale">Three-column developer dashboard: tool registry on the left, interactive invocation in the middle, live output on the right. Ideal for testing MCP tools during development.</div>
+  <div class="mock-frame">
+    <div class="vb-wrap">
+      <div class="vb-sidebar">
+        <h3>MCP Tools</h3>
+        <div class="vb-tool-item active">
+          <span class="vb-tool-dot green"></span>
+          convert_file
+        </div>
+        <div class="vb-tool-item">
+          <span class="vb-tool-dot blue"></span>
+          list_supported_formats
+        </div>
+        <div class="vb-tool-item">
+          <span class="vb-tool-dot blue"></span>
+          get_conversion_status
+        </div>
+        <div class="vb-tool-item">
+          <span class="vb-tool-dot yellow"></span>
+          batch_convert
+        </div>
+        <div style="margin-top:1.5rem;">
+          <h3>Server</h3>
+          <div style="font-size:.75rem;color:#9ca3af;line-height:1.6;">
+            <div>Status: <span style="color:#34d399">● Online</span></div>
+            <div>Port: <span style="color:#f9fafb">8080</span></div>
+            <div>Calls today: <span style="color:#f9fafb">47</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vb-main">
+        <h2>convert_file</h2>
+        <p>Convert a PDF, DOCX, or XLSX file to structured Markdown</p>
+        <div class="vb-schema">
+          <h4>Parameters</h4>
+          <div class="vb-param">
+            <span class="vb-param-name">file_path</span>
+            <span class="vb-param-type">string</span>
+            <span class="vb-param-desc">Absolute path to the input file</span>
+          </div>
+          <div class="vb-param">
+            <span class="vb-param-name">output_format</span>
+            <span class="vb-param-type">enum</span>
+            <span class="vb-param-desc">markdown | plain_text (default: markdown)</span>
+          </div>
+          <div class="vb-param">
+            <span class="vb-param-name">include_tables</span>
+            <span class="vb-param-type">boolean</span>
+            <span class="vb-param-desc">Preserve table structure in output</span>
+          </div>
+        </div>
+        <div style="font-size:.8rem;color:#6b7280;margin-bottom:.4rem;">Test invocation</div>
+        <div class="vb-input-row">
+          <input value="/uploads/Contract_MSA_2026.pdf" />
+          <select>
+            <option>markdown</option>
+            <option>plain_text</option>
+          </select>
+          <button>▶ Run</button>
+        </div>
+        <div style="font-size:.75rem;color:#6b7280;margin-top:.5rem;">
+          ↳ Calls the Python script at <code style="color:#a5b4fc">converters/pdf_to_md.py</code>
+        </div>
+      </div>
+
+      <div class="vb-result-panel">
+        <h4>Result</h4>
+        <div class="vb-result-meta">
+          <span><span class="key">file:</span><span class="val">Contract_MSA_2026.pdf</span></span>
+          <span><span class="key">pages:</span><span class="val">12</span></span>
+          <span><span class="key">tokens:</span><span class="val">3,241</span></span>
+          <span><span class="key">time:</span><span class="val">0.84s</span></span>
+        </div>
+        <div class="vb-md-output"><span class="md-h1"># Master Service Agreement</span>
+
+<span class="md-h2">## 1. Parties</span>
+This agreement is between **Acme Corp** ("Client") and **DevCo Ltd** ("Provider")...
+
+<span class="md-h2">## 2. Services</span>
+Provider agrees to deliver software engineering services as defined in Exhibit A.
+
+<span class="md-table">| Term | Value |
+|------|-------|
+| Start | 2026-01-01 |
+| End | 2026-12-31 |
+| Rate | $180/hr |</span>
+
+<span class="md-h2">## 3. Payment Terms</span>
+Invoices are due **Net 30** from receipt...</div>
+      </div>
+    </div>
+  </div>
+  <button class="choose-btn" onclick="choose('B')">Choose Variant B →</button>
+  <div class="chosen-banner" id="chosen-b">✓ Chosen B — tell Claude "implement variant B".</div>
+</div>
+
+<!-- ═══════════════════════════════════ VARIANT C ═══════════════════════════════════ -->
+<div id="panel-c" class="variant-panel">
+  <div class="variant-label">Variant C</div>
+  <div class="variant-title">Chat-Embedded Tool Cards</div>
+  <div class="rationale">Mirrors the actual Claude Desktop experience — tool calls render as compact cards inside the conversation, keeping the flow natural and showing exactly how the MCP tool surfaces to the user.</div>
+  <div class="mock-frame">
+    <div class="vc-wrap">
+      <div class="vc-chat-header">
+        <div class="vc-avatar">C</div>
+        <div>
+          <div class="vc-title">Claude</div>
+          <div class="vc-sub">files-mcp connected · 4 tools available</div>
+        </div>
+      </div>
+      <div class="vc-messages">
+
+        <!-- User message -->
+        <div class="vc-msg user">
+          <div class="vc-avatar-sm user">M</div>
+          <div class="vc-bubble">
+            Can you summarize the key points from the attached contract?
+            <br><span style="font-size:.72rem;opacity:.75;margin-top:.3rem;display:block;">📎 Contract_MSA_2026.pdf</span>
+          </div>
+        </div>
+
+        <!-- Claude thinking / tool use -->
+        <div class="vc-msg" style="flex-direction:column;gap:.5rem;max-width:90%;">
+          <div style="display:flex;gap:.75rem;align-items:flex-start;">
+            <div class="vc-avatar-sm claude">AI</div>
+            <div style="font-size:.82rem;color:#6b7280;padding-top:.2rem;">Reading the contract using the file converter…</div>
+          </div>
+
+          <!-- Tool call card -->
+          <div style="margin-left:2rem;">
+            <div class="vc-tool-card">
+              <div class="vc-tool-header">
+                <span class="tc-icon">⚙️</span>
+                <span class="tc-name">files-mcp · convert_file</span>
+                <span class="tc-badge">✓ 0.84s</span>
+              </div>
+              <div class="vc-tool-body">
+                <div class="vc-tool-row">
+                  <span class="tr-k">file_path</span>
+                  <span class="tr-v">Contract_MSA_2026.pdf</span>
+                </div>
+                <div class="vc-tool-row">
+                  <span class="tr-k">format</span>
+                  <span class="tr-v">markdown</span>
+                </div>
+                <div class="vc-tool-row">
+                  <span class="tr-k">pages</span>
+                  <span class="tr-v">12 · 3,241 tokens</span>
+                </div>
+                <hr class="vc-tool-sep">
+                <div class="vc-tool-output">
+                  <div class="to-label">Markdown output (preview)</div>
+                  <pre># Master Service Agreement
+## 1. Parties
+This agreement is between **Acme Corp** and **DevCo Ltd**...
+## 2. Services
+| Term | Value |
+|------|-------|
+| Start | 2026-01-01 |
+| Rate | $180/hr |</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Claude response -->
+        <div class="vc-msg" style="max-width:90%;">
+          <div class="vc-avatar-sm claude">AI</div>
+          <div class="vc-bubble">
+            Here are the key points from the contract:<br><br>
+            <strong>Parties:</strong> Acme Corp (Client) &amp; DevCo Ltd (Provider)<br>
+            <strong>Term:</strong> Jan 1 – Dec 31, 2026<br>
+            <strong>Rate:</strong> $180/hr, Net-30 payment terms<br><br>
+            The agreement covers software engineering services per Exhibit A. Want me to extract specific clauses?
+          </div>
+        </div>
+
+      </div>
+      <div class="vc-input-bar">
+        <button class="attach-btn">📎</button>
+        <input placeholder="Ask Claude anything…" value="" />
+        <button>↑</button>
+      </div>
+    </div>
+  </div>
+  <button class="choose-btn" onclick="choose('C')">Choose Variant C →</button>
+  <div class="chosen-banner" id="chosen-c">✓ Chosen C — tell Claude "implement variant C".</div>
+</div>
+
+<script>
+  function showVariant(id, e) {
+    document.querySelectorAll('.variant-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.variant-nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    if (e && e.currentTarget) e.currentTarget.classList.add('active');
+  }
+  function choose(l) {
+    document.querySelectorAll('.chosen-banner').forEach(b => b.style.display = 'none');
+    const el = document.getElementById('chosen-' + l.toLowerCase());
+    if (el) el.style.display = 'block';
+  }
+</script>
+</body>
+</html>
